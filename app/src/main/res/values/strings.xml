@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">电视播放器</string>
+    <string name="no_videos">没有找到视频文件</string>
+    <string name="scanning">正在扫描...</string>
+    <string name="no_usb">未检测到 USB 设备</string>
+    <string name="videos_count">%d 个视频</string>
+    <string name="play">播放</string>
+    <string name="next_episode">下一集</string>
+    <string name="previous_episode">上一集</string>
+    <string name="episode_list">选集</string>
+</resources>
