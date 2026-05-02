@@ -1,9 +1,41 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.dagger.hilt.android")
     kotlin("kapt")
+}
+
+// 版本号自动递增
+val versionPropsFile = file("version.properties")
+val versionProps = Properties()
+
+val currentVersionCode: Int = if (versionPropsFile.canRead()) {
+    versionPropsFile.inputStream().use { versionProps.load(it) }
+    versionProps.getProperty("VERSION_CODE", "1").toInt()
+} else {
+    1
+}
+
+// 构建完成后自动递增版本号
+tasks.register("incrementVersionCode") {
+    doLast {
+        val newVersionCode = currentVersionCode + 1
+        versionProps.setProperty("VERSION_CODE", newVersionCode.toString())
+        versionPropsFile.outputStream().use { versionProps.store(it, "Auto-increment version code") }
+        println("Version code incremented to $newVersionCode")
+    }
+}
+
+afterEvaluate {
+    tasks.named("assembleDebug") {
+        dependsOn("incrementVersionCode")
+    }
+    tasks.named("assembleRelease") {
+        dependsOn("incrementVersionCode")
+    }
 }
 
 android {
@@ -14,8 +46,8 @@ android {
         applicationId = "com.tvvideoplayer"
         minSdk = 21
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = currentVersionCode
+        versionName = "1.0.$currentVersionCode"
     }
 
     buildFeatures {

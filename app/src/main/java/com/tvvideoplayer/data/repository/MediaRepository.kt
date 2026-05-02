@@ -237,23 +237,19 @@ class MediaRepository @Inject constructor(
      * 获取指定文件夹的视频列表（排序后）
      */
     fun getVideosInFolder(folderPath: String): List<VideoFile> {
-        // 先从 USB 扫描结果查找
-        val usbVideos = mediaScanner.getVideosByFolder(_allVideos.value, folderPath)
-        if (usbVideos.isNotEmpty()) {
-            return usbVideos.sortedWith { a, b ->
+        // 直接从已合并的 folderMap 中查找，避免 _allVideos 和 _localFolderMap 的 key 不一致问题
+        val videos = _folderMap.value[folderPath]
+        if (videos != null) {
+            return videos.sortedWith { a, b ->
                 naturalOrderComparator.compare(a.displayName, b.displayName)
             }
         }
 
-        // 从本地扫描结果查找
-        val localVideos = _localFolderMap.value[folderPath]
-        if (localVideos != null) {
-            return localVideos.sortedWith { a, b ->
+        // 兜底：从 _allVideos 中按 folderPath 查找（兼容旧数据）
+        return _allVideos.value.filter { it.folderPath == folderPath }
+            .sortedWith { a, b ->
                 naturalOrderComparator.compare(a.displayName, b.displayName)
             }
-        }
-
-        return emptyList()
     }
 
     private val naturalOrderComparator = Comparator<String> { a, b ->

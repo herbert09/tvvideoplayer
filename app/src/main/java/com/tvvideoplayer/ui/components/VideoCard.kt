@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,9 +35,12 @@ fun VideoCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val configuration = LocalConfiguration.current
+    val cardWidth = if (configuration.screenWidthDp >= 600) 240.dp else 140.dp
+
     Card(
         onClick = onClick,
-        modifier = modifier.width(240.dp),
+        modifier = modifier.width(cardWidth),
         colors = CardDefaults.cardColors(
             containerColor = Color(0xFF2D2D2D)
         ),

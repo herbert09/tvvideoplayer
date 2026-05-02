@@ -176,11 +176,10 @@ class MediaScanner @Inject constructor(
     }
 
     /**
-     * 按文件夹分组
+     * 按文件夹分组（key 为 folderPath，确保与 VideoFile.folderPath 一致）
      */
     fun groupByFolder(videos: List<VideoFile>): Map<String, List<VideoFile>> {
         return videos.groupBy { it.folderPath }
-            .mapKeys { (_, videoList) -> videoList.first().folderName }
     }
 
     /**

@@ -5,8 +5,12 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -35,9 +39,12 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +90,12 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).let { controller ->
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
 
         val videoUris = intent.getStringArrayExtra(EXTRA_VIDEO_URIS) ?: emptyArray()
         val videoNames = intent.getStringArrayExtra(EXTRA_VIDEO_NAMES) ?: emptyArray()
@@ -330,6 +343,12 @@ fun PlayerControlsOverlay(
     onToggleEpisodeList: () -> Unit,
     onFinish: () -> Unit
 ) {
+    val configuration = LocalConfiguration.current
+    val isWideScreen = configuration.screenWidthDp >= 600
+    val horizontalPadding = if (isWideScreen) 32.dp else 16.dp
+    val buttonSpacing = if (isWideScreen) 16.dp else 8.dp
+    val primarySpacing = if (isWideScreen) 24.dp else 12.dp
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -339,12 +358,12 @@ fun PlayerControlsOverlay(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 32.dp, vertical = 24.dp)
+                .padding(horizontal = horizontalPadding, vertical = if (isWideScreen) 24.dp else 12.dp)
         ) {
             Text(
                 text = currentName,
                 color = Color.White,
-                fontSize = 16.sp,
+                fontSize = if (isWideScreen) 16.sp else 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -386,35 +405,40 @@ fun PlayerControlsOverlay(
             Spacer(modifier = Modifier.height(16.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TvButton(text = "选集", onClick = onToggleEpisodeList)
-                Spacer(modifier = Modifier.width(16.dp))
+                TvButton(text = "选集", onClick = onToggleEpisodeList, compact = !isWideScreen)
+                Spacer(modifier = Modifier.width(buttonSpacing))
                 TvButton(
                     text = if (hasPrevious) "<< 上一集" else "",
                     enabled = hasPrevious,
-                    onClick = onPrevious
+                    onClick = onPrevious,
+                    compact = !isWideScreen
                 )
-                Spacer(modifier = Modifier.width(16.dp))
-                TvButton(text = "<< 10s", onClick = onSeekBackward)
-                Spacer(modifier = Modifier.width(24.dp))
+                Spacer(modifier = Modifier.width(buttonSpacing))
+                TvButton(text = "<< 10s", onClick = onSeekBackward, compact = !isWideScreen)
+                Spacer(modifier = Modifier.width(primarySpacing))
                 TvButton(
                     text = if (isPlaying) "暂停" else "播放",
                     isPrimary = true,
-                    onClick = onTogglePlay
+                    onClick = onTogglePlay,
+                    compact = !isWideScreen
                 )
-                Spacer(modifier = Modifier.width(24.dp))
-                TvButton(text = "10s >>", onClick = onSeekForward)
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(primarySpacing))
+                TvButton(text = "10s >>", onClick = onSeekForward, compact = !isWideScreen)
+                Spacer(modifier = Modifier.width(buttonSpacing))
                 TvButton(
                     text = if (hasNext) "下一集 >>" else "",
                     enabled = hasNext,
-                    onClick = onNext
+                    onClick = onNext,
+                    compact = !isWideScreen
                 )
-                Spacer(modifier = Modifier.width(16.dp))
-                TvButton(text = "退出", onClick = onFinish)
+                Spacer(modifier = Modifier.width(buttonSpacing))
+                TvButton(text = "退出", onClick = onFinish, compact = !isWideScreen)
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -434,6 +458,7 @@ fun TvButton(
     text: String,
     enabled: Boolean = true,
     isPrimary: Boolean = false,
+    compact: Boolean = false,
     onClick: () -> Unit
 ) {
     if (text.isEmpty()) return
@@ -444,18 +469,18 @@ fun TvButton(
     Button(
         onClick = { if (enabled) onClick() },
         enabled = enabled,
-        modifier = Modifier.height(44.dp),
+        modifier = Modifier.height(if (compact) 36.dp else 44.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = bgColor,
             disabledContainerColor = Color(0x33FFFFFF),
             contentColor = textColor,
             disabledContentColor = Color(0x66FFFFFF)
         ),
-        shape = RoundedCornerShape(22.dp)
+        shape = RoundedCornerShape(if (compact) 18.dp else 22.dp)
     ) {
         Text(
             text = text,
-            fontSize = if (isPrimary) 18.sp else 14.sp,
+            fontSize = if (isPrimary) (if (compact) 16.sp else 18.sp) else (if (compact) 12.sp else 14.sp),
             fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.Normal
         )
     }
@@ -469,6 +494,8 @@ fun EpisodeListPanel(
     onSelectEpisode: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val configuration = LocalConfiguration.current
+    val isWideScreen = configuration.screenWidthDp >= 600
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = currentIndex)
 
     LaunchedEffect(currentIndex) {
@@ -483,14 +510,14 @@ fun EpisodeListPanel(
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
-                .fillMaxWidth(0.6f)
+                .fillMaxWidth(if (isWideScreen) 0.6f else 0.85f)
                 .background(Color(0xFF1A1A1A), RoundedCornerShape(12.dp))
                 .padding(16.dp)
         ) {
             Text(
                 text = "选集",
                 color = Color.White,
-                fontSize = 22.sp,
+                fontSize = if (isWideScreen) 22.sp else 18.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
@@ -499,7 +526,7 @@ fun EpisodeListPanel(
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(400.dp),
+                    .height(if (isWideScreen) 400.dp else 320.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 itemsIndexed(videoNames) { index, name ->
@@ -510,7 +537,7 @@ fun EpisodeListPanel(
                         onClick = { onSelectEpisode(index) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
+                            .height(if (isWideScreen) 48.dp else 40.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = bgColor,
                             contentColor = Color.White
@@ -519,7 +546,7 @@ fun EpisodeListPanel(
                     ) {
                         Text(
                             text = name,
-                            fontSize = 14.sp,
+                            fontSize = if (isWideScreen) 14.sp else 12.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal

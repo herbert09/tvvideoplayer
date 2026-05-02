@@ -15,20 +15,27 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tvvideoplayer.ui.components.FolderCard
+import com.tvvideoplayer.viewmodel.FolderInfo
 import com.tvvideoplayer.viewmodel.MediaViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,6 +48,15 @@ fun HomeScreen(
     val folders by viewModel.folderList.collectAsState()
     val isScanning by viewModel.isScanning.collectAsState()
     val isLocalScanning by viewModel.isLocalScanning.collectAsState()
+    val localUris by viewModel.localDirectoryUris.collectAsState()
+
+    var folderToDelete by remember { mutableStateOf<FolderInfo?>(null) }
+
+    val configuration = LocalConfiguration.current
+    val isWideScreen = configuration.screenWidthDp >= 600
+    val padding = if (isWideScreen) 32.dp else 16.dp
+    val titleSize = if (isWideScreen) 28.sp else 22.sp
+    val gridMinSize = if (isWideScreen) 220.dp else 120.dp
 
     val directoryPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -48,16 +64,42 @@ fun HomeScreen(
         uri?.let { viewModel.addLocalDirectory(it) }
     }
 
+    // 删除确认对话框
+    folderToDelete?.let { folder ->
+        val rootUri = localUris.firstOrNull { folder.path.startsWith(it) }
+        AlertDialog(
+            onDismissRequest = { folderToDelete = null },
+            title = { Text("删除目录", color = Color.White) },
+            text = { Text("确认删除本地目录及其所有子文件夹？", color = Color(0xFFCCCCCC)) },
+            containerColor = Color(0xFF2D2D2D),
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        rootUri?.let { viewModel.removeLocalDirectory(it) }
+                        folderToDelete = null
+                    }
+                ) {
+                    Text("删除", color = Color(0xFFEF5350))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { folderToDelete = null }) {
+                    Text("取消", color = Color(0xFFAAAAAA))
+                }
+            }
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(32.dp)
+            .padding(padding)
     ) {
         // 标题行
         Text(
             text = "我的视频",
             color = Color.White,
-            fontSize = 28.sp
+            fontSize = titleSize
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -88,7 +130,7 @@ fun HomeScreen(
                     onClick = { directoryPickerLauncher.launch(null) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(64.dp),
+                        .height(if (isWideScreen) 64.dp else 48.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF1A73E8),
                         contentColor = Color.White
@@ -97,7 +139,7 @@ fun HomeScreen(
                 ) {
                     Text(
                         text = "+ 添加本地目录",
-                        fontSize = 18.sp
+                        fontSize = if (isWideScreen) 18.sp else 16.sp
                     )
                 }
 
@@ -105,17 +147,17 @@ fun HomeScreen(
                 Text(
                     text = "提示：点击上方按钮可以扫描设备内部存储中的视频文件夹",
                     color = Color(0xFF666666),
-                    fontSize = 14.sp
+                    fontSize = if (isWideScreen) 14.sp else 12.sp
                 )
             }
         } else {
             // LazyVerticalGrid 包含文件夹 + 添加目录按钮
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 220.dp),
+                columns = GridCells.Adaptive(minSize = gridMinSize),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (isWideScreen) 16.dp else 8.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isWideScreen) 16.dp else 8.dp)
             ) {
                 // 第一个 item 是添加目录卡片
                 item {
@@ -123,7 +165,7 @@ fun HomeScreen(
                         onClick = { directoryPickerLauncher.launch(null) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(100.dp),
+                            .height(if (isWideScreen) 100.dp else 80.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = Color(0xFF2D2D2D)
                         ),
@@ -151,10 +193,14 @@ fun HomeScreen(
 
                 // 文件夹列表
                 items(folders) { folder ->
+                    val isLocal = localUris.any { folder.path.startsWith(it) }
                     FolderCard(
                         folderName = folder.name,
                         videoCount = folder.videoCount,
-                        onClick = { onFolderClick(folder.path, folder.name) }
+                        onClick = { onFolderClick(folder.path, folder.name) },
+                        onLongClick = if (isLocal) {
+                            { folderToDelete = folder }
+                        } else null
                     )
                 }
             }

@@ -20,7 +20,6 @@ import com.tvvideoplayer.ui.home.HomeScreen
 import com.tvvideoplayer.ui.theme.TvVideoPlayerTheme
 import com.tvvideoplayer.viewmodel.MediaViewModel
 import dagger.hilt.android.AndroidEntryPoint
-import java.net.URLDecoder
 import java.net.URLEncoder
 
 @AndroidEntryPoint
@@ -63,10 +62,7 @@ fun TvVideoPlayerNav() {
                 navArgument("folderName") { type = NavType.StringType }
             )
         ) { backStackEntry ->
-            val folderPath = URLDecoder.decode(
-                backStackEntry.arguments?.getString("folderPath") ?: "",
-                "UTF-8"
-            )
+            val folderPath = backStackEntry.arguments?.getString("folderPath") ?: ""
             val folderName = backStackEntry.arguments?.getString("folderName") ?: ""
 
             VideoGridScreen(
